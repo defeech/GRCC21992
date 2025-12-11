@@ -56,7 +56,7 @@ https://github.com/calcmogul/controls-engineering-in-frc
 
 For support, contact tech@gobilda.com
 
--Ethan Doak
+-Ethan Doaks
  */
 
 @TeleOp(name="goBILDA Pinpoint Example", group="Linear OpMode")
@@ -196,5 +196,6 @@ public class SensorGoBildaPinpointExample extends LinearOpMode {
             telemetry.update();
 
         }
-    }}
+    }
+}
 
