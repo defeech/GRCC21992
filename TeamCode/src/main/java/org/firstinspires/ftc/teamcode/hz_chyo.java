@@ -110,6 +110,8 @@ public class hz_chyo extends LinearOpMode {
     private DcMotor LF;
     private DcMotor LB;
 
+
+
     @Override
 
 
@@ -138,12 +140,56 @@ public class hz_chyo extends LinearOpMode {
         /telemetry.addData("Y offset", odo.getYOffset());*/
         telemetry.addData("Devic Version Number:", odo.getDeviceVersion());
         telemetry.addData("Devic Scalar:", odo.getYawScalar());
+        telemetry.addData("hrec", odo.getPosition().getX(DistanceUnit.CM));
+        telemetry.addData("hryac", odo.getPosition().getY(DistanceUnit.CM));
+
+        telemetry.addData("ddsd", odo.getEncoderX());
+        telemetry.addData("ddsd", odo.getEncoderY());
         telemetry.update();
+
+        waitForStart();
+        while (opModeIsActive()){
+            double forward = -gamepad1.left_stick_y;
+            double strafe = gamepad1.left_stick_x;
+            double rotate = gamepad1.left_stick_x;
+
+            Pose2D pos = odo.getPosition();
+            double heading = pos.getHeading(AngleUnit.RADIANS);
+
+            double cosAngle = Math.cos((Math.PI / 2)-heading);
+            double sinAngle = Math.sin((Math.PI / 2)-heading);
+
+            double globalStrafe = -forward * sinAngle + strafe * cosAngle;
+            double globalForward = forward * cosAngle + strafe * sinAngle;
+
+            double[] newWheelSpeeds = new double[4];
+
+            newWheelSpeeds[0] = globalForward + globalStrafe + rotate;
+            newWheelSpeeds[1] = globalForward - globalStrafe - rotate;
+            newWheelSpeeds[2] = globalForward - globalStrafe + rotate;
+            newWheelSpeeds[3] = globalForward + globalStrafe - rotate;
+
+            LF.setPower(newWheelSpeeds[0]);
+            RF.setPower(newWheelSpeeds[1]);
+            LB.setPower(newWheelSpeeds[2]);
+            RB.setPower(newWheelSpeeds[3]);
+            telemetry.addData("Robot XPos:", pos.getX(DistanceUnit.MM));
+            telemetry.addData("Robot YPos:", pos.getY(DistanceUnit.MM));
+            telemetry.addData("Robot Heading:", heading);
+            telemetry.addData("Forward Speed:", globalForward);
+            telemetry.addData("Strafe Speed:", globalStrafe);
+
+
+            telemetry.addData("Forward Speed", globalForward);
+            telemetry.addData("Strafe Speed:", globalStrafe);
+
+        }
+
+
+
     }
-
-
-
-    public void moveRobot(){
+    }
+    /*public void moveRobot(){
         double forward = -gamepad1.left_stick_y;
         double strafe = gamepad1.left_stick_x;
         double rotate = gamepad1.left_stick_x;
@@ -178,9 +224,9 @@ public class hz_chyo extends LinearOpMode {
         telemetry.addData("Forward Speed", globalForward);
         telemetry.addData("Strafe Speed:", globalStrafe);
 
-    }
+    }*/
 
 
 
-}
+
 

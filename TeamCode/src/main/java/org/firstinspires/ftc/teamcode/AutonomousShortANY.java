@@ -53,7 +53,7 @@ public class AutonomousShortANY extends LinearOpMode {
 
         waitForStart();
 
-        drive(-300, 300, 300, -300, 0.3);
+        drive(-500, 500, 500, -500, 0.3);
 
     }
 
