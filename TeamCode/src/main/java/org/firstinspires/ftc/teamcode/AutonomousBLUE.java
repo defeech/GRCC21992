@@ -16,7 +16,7 @@ public class AutonomousBLUE extends LinearOpMode {
 
     private DcMotor NT = null;
 
-    //private CRServo PDF = null;
+    private CRServo PDF = null;
 
     DcMotor SM;
 
@@ -33,13 +33,11 @@ public class AutonomousBLUE extends LinearOpMode {
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
         SM = hardwareMap.get(DcMotor.class, "sm");
-        NT = hardwareMap.get(DcMotor.class, "nt");
-        //PDF = hardwareMap.get(CRServo.class, "pdf");
+        PDF = hardwareMap.get(CRServo.class, "pdf");
 
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
-        NT.setDirection(DcMotorSimple.Direction.REVERSE);
 
         RB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         LB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -58,18 +56,20 @@ public class AutonomousBLUE extends LinearOpMode {
 
         waitForStart();
 
-        drive(-1000, 1000, 1000, -1000, 0.3);
+        drive(600, -600, -60, 600, 0.3);
 
         RF.setPower(0);
         LF.setPower(0);
         LB.setPower(0);
         RB.setPower(0);
         sleep(100);
-        SM.setPower(-1);
-        sleep(500);
-        NT.setPower(-1);
+        SM.setPower(1);
+        sleep(1000);
+        SM.setPower(1);
+        PDF.setPower(-1);
         sleep(8000);
-        drive(-1000, -1000, -1000, -1000, 0.3);
+        drive(400, -400, -400, 400, 0.3);
+        drive(1000, 1000, 1000, 1000, 0.3);
 
 
     }

@@ -26,8 +26,15 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
+import com.qualcomm.robotcore.hardware.NormalizedRGBA;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
@@ -59,13 +66,17 @@ https://github.com/calcmogul/controls-engineering-in-frc
 
 For support, contact tech@gobilda.com
 
--Ethan Doak
+-Ethan Doaks
  */
-
 @TeleOp(name="odometryDrive", group="Linear OpMode")
 //@Disabled
 
 public class odometryDrive extends LinearOpMode {
+
+    NormalizedColorSensor colorSensor;
+    TestBenchColor bench = new TestBenchColor();
+    double ticks = 2786.2;
+    double newTarget;
 
     GoBildaPinpointDriver odo; // Declare OpMode member for the Odometry Computer
     private DcMotor RF = null;
@@ -73,17 +84,32 @@ public class odometryDrive extends LinearOpMode {
     private DcMotor LF = null;
     private DcMotor LB = null;
     private DcMotor SM = null;
-    private DcMotor NT = null;
+
+    private DcMotorEx PP = null;
+
     //private DcMotor CM = null;
-    private CRServo PDF = null;
+    private Servo PDF = null;
+
+    private Servo ser = null;
     double x = 0, y = 0, r = 0,s = 0;
     double oldTime = 0;
     private boolean sp = false;
     private boolean sb = false;
+    private boolean sn = false;
+
+
+    private ElapsedTime runtime = new ElapsedTime();
+    private ElapsedTime specificTimer = new ElapsedTime();
+
+   /* PIDFCoefficients pidf = new PIDFCoefficients(10, 3, 0, 12);
+    motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf); */
 
 
     @Override
     public void runOpMode() {
+
+        TestBenchColor colorSensor = new TestBenchColor();
+        colorSensor.init(hardwareMap);
 
         // Initialize the hardware variables. Note that the strings used here must correspond
         // to the names assigned during the robot configuration step on the DS or RC devices.
@@ -96,18 +122,16 @@ public class odometryDrive extends LinearOpMode {
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
         SM = hardwareMap.get(DcMotor.class, "sm");
-        //CM = hardwareMap.get(DcMotor.class, "cm");
-        NT = hardwareMap.get(DcMotor.class, "nt");
 
-        PDF = hardwareMap.get(CRServo.class, "pdf");
+        PDF = hardwareMap.get(Servo.class, "pdf");
 
         //CM.setDirection(DcMotorSimple.Direction.REVERSE);
-        NT.setDirection(DcMotorSimple.Direction.REVERSE);
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
-        PDF.setDirection(DcMotorSimple.Direction.FORWARD);
+        //PDF.setDirection(DcMotorSimple.Direction.FORWARD);
+        SM.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        //SM.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        SM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         //SM.setMode(DcMotor.RunMode.RUN_TO_POSITION);
 
@@ -159,11 +183,39 @@ public class odometryDrive extends LinearOpMode {
 
         // Wait for the game to start (driver presses START)
         waitForStart();
-        resetRuntime();
+
+        runtime.reset();
 
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
+
+            TestBenchColor.DetectedColor color = colorSensor.getDetectedColor(telemetry);
+
+            /*switch (color) {
+                case RED:
+                    break;
+                case BLUE:
+                    PDF.setPower(1);
+                    break;
+                case GREEN:
+                    PDF.setPower(-1);
+                    break;
+            }*/
+            if(color == TestBenchColor.DetectedColor.GREEN){
+                PDF.setPosition(0.6);
+            }
+            if(color == TestBenchColor.DetectedColor.BLUE){
+                PDF.setPosition(0.3);
+            }
+            if(color == TestBenchColor.DetectedColor.RED && color == TestBenchColor.DetectedColor.UNKNOWN){
+                double cool = PDF.getPosition();
+                PDF.setPosition(cool);
+            }
+
+
+            //SM.setMode(DcMotor.RunMode.RESET_ENCODERS);
+
 
             /*
             Request an update from the Pinpoint odometry computer. This checks almost all outputs
@@ -228,24 +280,23 @@ public class odometryDrive extends LinearOpMode {
             if (gamepad1.left_bumper){
                 if (sp) {
                     SM.setPower(0);
-                    //CM.setPower(0);
                 }
-                if( !sp ){
-                    SM.setPower(-1);
+                if(!sp){
+                    SM.setPower(1);
                     //CM.setPower(1);
                 }
                 sp = !sp;
                 sleep(400);
             }
-            if (gamepad1.right_bumper){
-                if (sb) {
-                    NT.setPower(0);
+            if (gamepad1.cross){
+                if (sn) {
+                    PDF.setPosition(0.17);
                 }
-                else{
-                    NT.setPower(-1);
+                if (!sn){
+                    PDF.setPosition(1);
                 }
-                sb = !sb;
-                sleep(400);
+                sn = !sn;
+                sleep(300);
             }
 
             /*if(gamepad1.cross){
@@ -318,10 +369,16 @@ public class odometryDrive extends LinearOpMode {
             telemetry.addData("X eNCODER:", odo.getEncoderX());
             telemetry.addData("Y eNCODER", odo.getEncoderY());
 
-            telemetry.addData("REV Hub Frequency: ", frequency); //prints the control system refresh rate
+            telemetry.addData("REV Hub Frequency: ", frequency); //prints the control system refresh rat
+
+            telemetry.addData("runtime: ", (int)runtime.seconds());
+
             telemetry.update();
 
         }
+    }
+    private double rpsToRPM(double rps) {
+        return rps * 60;
     }
     public void move( double y, double r) {
         RB.setPower(y+r);
