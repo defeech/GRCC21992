@@ -4,9 +4,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-@Autonomous(name = "Autoanus(BLUE)!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+@Autonomous(name = "AutoMiniTriangle")
 public class AutonomousBLUE extends LinearOpMode {
     //define
     private DcMotor RF = null;
@@ -18,7 +19,8 @@ public class AutonomousBLUE extends LinearOpMode {
 
     private CRServo PDF = null;
 
-    DcMotor SM;
+    private DcMotorEx SM = null;
+    private DcMotor CM = null;
 
 
     int RFpos;
@@ -32,12 +34,13 @@ public class AutonomousBLUE extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        SM = hardwareMap.get(DcMotor.class, "sm");
-        PDF = hardwareMap.get(CRServo.class, "pdf");
+        SM = hardwareMap.get(DcMotorEx.class, "sm");
+        CM = hardwareMap.get(DcMotor.class, "cm");
 
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
+        SM.setDirection(DcMotorSimple.Direction.REVERSE);
 
         RB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         LB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -56,20 +59,33 @@ public class AutonomousBLUE extends LinearOpMode {
 
         waitForStart();
 
-        drive(600, -600, -60, 600, 0.3);
-
         RF.setPower(0);
         LF.setPower(0);
         LB.setPower(0);
         RB.setPower(0);
+        SM.setVelocity(1400);
+        sleep(1380);
+        SM.setVelocity(1300);
+        CM.setPower(1);
         sleep(100);
-        SM.setPower(1);
-        sleep(1000);
-        SM.setPower(1);
-        PDF.setPower(-1);
-        sleep(8000);
-        drive(400, -400, -400, 400, 0.3);
-        drive(1000, 1000, 1000, 1000, 0.3);
+        SM.setVelocity(1300);
+        CM.setPower(0);
+        sleep( 2400);
+        SM.setVelocity(1300);
+        CM.setPower(1);
+        sleep(200);
+        SM.setVelocity(1300);
+        CM.setPower(0);
+        sleep(2400);
+        SM.setVelocity(1300);
+        CM.setPower(1);
+        sleep(400);
+        SM.setVelocity(1300);
+        CM.setPower(0);
+        sleep(200);
+        SM.setPower(0);
+
+        drive(-400, 400, 400, -400, 0.3);
 
 
     }

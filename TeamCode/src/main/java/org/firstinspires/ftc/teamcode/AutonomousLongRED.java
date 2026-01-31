@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 @Autonomous(name = "LongAutoanus(RED)!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
@@ -13,8 +14,8 @@ public class AutonomousLongRED extends LinearOpMode {
     private DcMotor RB = null;
     private DcMotor LF = null;
     private DcMotor LB = null;
-    private DcMotor NT = null;
-    private DcMotor SM = null;
+    private DcMotorEx SM = null;
+    private DcMotor CM = null;
 
 
     int RFpos;
@@ -28,12 +29,13 @@ public class AutonomousLongRED extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        SM = hardwareMap.get(DcMotor.class, "sm");
-        NT = hardwareMap.get(DcMotor.class, "NT");
+        SM = hardwareMap.get(DcMotorEx.class, "sm");
+        CM = hardwareMap.get(DcMotor.class, "cm");
+
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
-        NT.setDirection(DcMotorSimple.Direction.REVERSE);
+        SM.setDirection(DcMotorSimple.Direction.REVERSE);
 
         RB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         LB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -56,7 +58,7 @@ public class AutonomousLongRED extends LinearOpMode {
         LB.setPower(0);
         RB.setPower(0);
         sleep(13000);
-        drive(-1900, 1900, 1900, -1900, 0.3);
+        drive(1900, -1900, -1900, 1900, 0.3);
 
         drive(-400, -400, 400, 400, 0.3);
         RF.setPower(0);
@@ -64,9 +66,25 @@ public class AutonomousLongRED extends LinearOpMode {
         LB.setPower(0);
         RB.setPower(0);
         sleep(100);
-        SM.setPower(-1);
-        NT.setPower(-1);
-        sleep(8000);
+        SM.setVelocity(1500);
+        CM.setPower(1);
+        sleep(200);
+        SM.setVelocity(1500);
+        CM.setPower(0);
+        sleep( 2400);
+        SM.setVelocity(1500);
+        CM.setPower(1);
+        sleep(200);
+        SM.setVelocity(1500);
+        CM.setPower(0);
+        sleep(2400);
+        SM.setVelocity(1500);
+        CM.setPower(1);
+        sleep(400);
+        SM.setVelocity(1500);
+        CM.setPower(0);
+        sleep(200);
+        SM.setPower(0);
         drive(-950, -950, -950, -950, 0.3);
 
     }

@@ -58,9 +58,10 @@ public class GoBildaPinpointAutonomous extends LinearOpMode {
 
         if (opModeIsActive()) {
 
-            driveToPosition(200, 0, 0, 1.0);    // Движение вперед 500mm
+            driveToPosition(1000, 0, 0, 1.0); // Движение вперед 500mm
+            sleep(500);
             turnToHeading(90, 1.0);              // Поворот на 90 градусов
-            driveToPosition(200, 200, 90, 2.0);  // Движение по диагонали
+            driveToPosition(400, 400, 90, 2.0);  // Движение по диагонали
             turnToHeading(0, 1.0);               // Возврат к исходному углу
             driveToPosition(0, 0, 0, 2.0);       // Возврат в стартовую позицию
 
