@@ -20,26 +20,24 @@
  *   SOFTWARE.
  */
 
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.OldCodeDecode;
+
+import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
-import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
-//import org.firstinspires.ftc.teamcode.AutonomousDrive;
+import org.firstinspires.ftc.teamcode.GoBildaPinpointDriver;
+//import org.firstinspires.ftc.teamcode.AutonomousDrive
 
 import java.util.Locale;
 
@@ -74,7 +72,7 @@ For support, contact tech@gobilda.com
 public class odometryDrive extends LinearOpMode {
 
     NormalizedColorSensor colorSensor;
-    TestBenchColor bench = new TestBenchColor();
+    //TestBenchColor bench = new TestBenchColor();
     double ticks = 2786.2;
     double newTarget;
 
@@ -85,7 +83,8 @@ public class odometryDrive extends LinearOpMode {
     private DcMotor LB = null;
     private DcMotor SM = null;
 
-    private DcMotorEx PP = null;
+    private DcMotor PP = null;
+    private DcMotor CM = null;
 
     //private DcMotor CM = null;
     private Servo PDF = null;
@@ -108,8 +107,8 @@ public class odometryDrive extends LinearOpMode {
     @Override
     public void runOpMode() {
 
-        TestBenchColor colorSensor = new TestBenchColor();
-        colorSensor.init(hardwareMap);
+        //TestBenchColor colorSensor = new TestBenchColor();
+        //colorSensor.init(hardwareMap);
 
         // Initialize the hardware variables. Note that the strings used here must correspond
         // to the names assigned during the robot configuration step on the DS or RC devices.
@@ -122,6 +121,8 @@ public class odometryDrive extends LinearOpMode {
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
         SM = hardwareMap.get(DcMotor.class, "sm");
+        CM = hardwareMap.get(DcMotor.class, "cm");
+        PP = hardwareMap.get(DcMotor.class, "pp");
 
         PDF = hardwareMap.get(Servo.class, "pdf");
 
@@ -129,9 +130,13 @@ public class odometryDrive extends LinearOpMode {
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
         //PDF.setDirection(DcMotorSimple.Direction.FORWARD);
-        SM.setDirection(DcMotorSimple.Direction.FORWARD);
+        SM.setDirection(DcMotorSimple.Direction.REVERSE);
+        PP.setDirection(DcMotorSimple.Direction.FORWARD);
 
         SM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        CM.setZeroPowerBehavior(BRAKE);
+        SM.setZeroPowerBehavior(BRAKE);
 
         //SM.setMode(DcMotor.RunMode.RUN_TO_POSITION);
 
@@ -190,7 +195,7 @@ public class odometryDrive extends LinearOpMode {
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
 
-            TestBenchColor.DetectedColor color = colorSensor.getDetectedColor(telemetry);
+            //TestBenchColor.DetectedColor color = colorSensor.getDetectedColor(telemetry);
 
             /*switch (color) {
                 case RED:
@@ -202,7 +207,7 @@ public class odometryDrive extends LinearOpMode {
                     PDF.setPower(-1);
                     break;
             }*/
-            if(color == TestBenchColor.DetectedColor.GREEN){
+            /*if(color == TestBenchColor.DetectedColor.GREEN){
                 PDF.setPosition(0.6);
             }
             if(color == TestBenchColor.DetectedColor.BLUE){
@@ -212,6 +217,7 @@ public class odometryDrive extends LinearOpMode {
                 double cool = PDF.getPosition();
                 PDF.setPosition(cool);
             }
+             */
 
 
             //SM.setMode(DcMotor.RunMode.RESET_ENCODERS);
@@ -243,22 +249,6 @@ public class odometryDrive extends LinearOpMode {
                 LB.setPower(x);
             }
 
-
-            if(gamepad1.dpad_up){
-                x = -1;
-                RB.setPower(-x);
-                RF.setPower(x);
-                LF.setPower(-x);
-                LB.setPower(x);
-            }
-            if(gamepad1.dpad_down){
-                x = -1;
-                RB.setPower(x);
-                RF.setPower(-x);
-                LF.setPower(x);
-                LB.setPower(-x);
-            }
-
            /* if (gamepad1.x){
                 x = 1;
                 RB.setPower(-x);
@@ -279,24 +269,53 @@ public class odometryDrive extends LinearOpMode {
 
             if (gamepad1.left_bumper){
                 if (sp) {
-                    SM.setPower(0);
+                    SM.setPower(0.50);
+                    PP.setPower(0.50);
                 }
                 if(!sp){
-                    SM.setPower(1);
+                    SM.setPower(0.67);
+                    PP.setPower(0.67);
                     //CM.setPower(1);
                 }
                 sp = !sp;
                 sleep(400);
             }
-            if (gamepad1.cross){
+
+            if(gamepad1.b){
+                CM.setPower(1);
+                sleep(200);
+                CM.setPower(0);
+                sleep(1100);
+                CM.setPower(1);
+                sleep(400);
+                CM.setPower(0);
+                sleep(1100);
+                CM.setPower(1);
+                sleep(400);
+                CM.setPower(0);
+            }
+
+            if(gamepad1.right_bumper){
+                SM.setPower(0);
+                PP.setPower(0);
+                sp = !sp;
+            }
+
+            if (gamepad1.a) {
                 if (sn) {
-                    PDF.setPosition(0.17);
+                    CM.setPower(0);
                 }
-                if (!sn){
-                    PDF.setPosition(1);
+                if (!sn) {
+                    CM.setPower(1);
                 }
                 sn = !sn;
                 sleep(300);
+            }
+
+            if (gamepad1.dpad_down) {
+                SM.setPower(-1);
+            } else if (gamepad1.dpad_up) {
+                SM.setPower(1);
             }
 
             /*if(gamepad1.cross){

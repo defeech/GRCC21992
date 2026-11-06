@@ -1,9 +1,9 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.OldCodeDecode;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 @Autonomous(name = "ShortAutoanus(ANY (500 rub for 2 channels))!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
@@ -13,10 +13,8 @@ public class AutonomousShortANY extends LinearOpMode {
     private DcMotor RB = null;
     private DcMotor LF = null;
     private DcMotor LB = null;
-    private CRServo PDF = null;
-
-    DcMotor SM;
-
+    private DcMotorEx SM = null;
+    private DcMotor CM = null;
 
     int RFpos;
     int RBpos;
@@ -29,8 +27,7 @@ public class AutonomousShortANY extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        SM = hardwareMap.get(DcMotor.class, "sm");
-        PDF = hardwareMap.get(CRServo.class, "pdf");
+        SM = hardwareMap.get(DcMotorEx.class, "sm");
 
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -53,7 +50,7 @@ public class AutonomousShortANY extends LinearOpMode {
 
         waitForStart();
 
-        drive(-500, 500, 500, -500, 0.3);
+        drive(500, -500, -500, 500, 0.3);
 
     }
 

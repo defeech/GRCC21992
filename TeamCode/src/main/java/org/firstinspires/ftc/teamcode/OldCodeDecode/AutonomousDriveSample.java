@@ -34,7 +34,7 @@ Standard (x,y) -> Our coordinates are (y,x)
 /*
 @Autonomous
 @Disabled
-public class AutonomousDrive {
+public class AutonomousDriveSample{
 
     //Error Tolerances
     private final double POS_ERROR_TOLERANCE = 0.01;
