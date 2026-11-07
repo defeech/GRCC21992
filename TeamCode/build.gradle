@@ -27,4 +27,8 @@ dependencies {
     implementation project(':FtcRobotController')
 
     implementation 'com.acmerobotics.roadrunner:core:0.5.5'
+
+    // Pedro Pathing 3 (https://pedropathing.com)
+    implementation 'com.pedropathing:revhub:3.0.2'
+    implementation 'com.pedropathing:tuning:1.0.3'
 }
