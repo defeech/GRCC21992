@@ -59,6 +59,13 @@ public class McanumOpMode extends LinearOpMode {
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
 
+    // Anti-attack (position hold) settings
+    private static final double STICK_DEADBAND = 0.05;
+    private static final double ANTI_ATTACK_P = 0.05;         // power per cm of position error
+    private static final double ANTI_ATTACK_TURN_P = 0.015;   // power per degree of heading error
+    private static final double MAX_CORRECTION = 0.5;         // cap correction power
+    private Pose2D antiAttackTarget = null;
+
     @Override
     public void runOpMode() {
         odo = hardwareMap.get(GoBildaPinpointDriver.class,"odo");
@@ -88,6 +95,7 @@ public class McanumOpMode extends LinearOpMode {
 
         while (opModeIsActive()) {
             odo.update();
+            pos = odo.getPosition();
 
             Moving();
 
@@ -102,7 +110,48 @@ public class McanumOpMode extends LinearOpMode {
         double strafe = -gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
 
-        MotorsPower(drive, strafe, turn);
+        boolean manualInput = Math.abs(drive) > STICK_DEADBAND
+                || Math.abs(strafe) > STICK_DEADBAND
+                || Math.abs(turn) > STICK_DEADBAND;
+
+        if (manualInput) {
+            // While driving, keep updating the hold position.
+            antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
+            MotorsPower(drive, strafe, turn);
+        } else {
+            // No driver input -> hold position against pushes.
+            if (antiAttackTarget == null) {
+                antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
+            }
+            double[] correction = antiAttackCorrection();
+            MotorsPower(correction[0], correction[1], correction[2]);
+        }
+    }
+
+    private double[] antiAttackCorrection() {
+        double dx = antiAttackTarget.getX(distanceUnit) - pos.getX(distanceUnit);
+        double dy = antiAttackTarget.getY(distanceUnit) - pos.getY(distanceUnit);
+        double dHeading = antiAttackTarget.getHeading(angleUnit) - pos.getHeading(angleUnit);
+
+        // Normalize heading error to [-180, 180]
+        while (dHeading > 180) dHeading -= 360;
+        while (dHeading < -180) dHeading += 360;
+
+        double headingRad = Math.toRadians(pos.getHeading(angleUnit));
+
+        // Convert field-frame error to robot-frame error.
+        double robotForward = dx * Math.cos(headingRad) + dy * Math.sin(headingRad);
+        double robotStrafe = -dx * Math.sin(headingRad) + dy * Math.cos(headingRad);
+
+        double drive = clamp(robotForward * ANTI_ATTACK_P, -MAX_CORRECTION, MAX_CORRECTION);
+        double strafe = clamp(robotStrafe * ANTI_ATTACK_P, -MAX_CORRECTION, MAX_CORRECTION);
+        double turn = clamp(dHeading * ANTI_ATTACK_TURN_P, -MAX_CORRECTION, MAX_CORRECTION);
+
+        return new double[]{drive, strafe, turn};
+    }
+
+    private double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
@@ -110,10 +159,6 @@ public class McanumOpMode extends LinearOpMode {
         double rightFrontPower = drive - strafe - turn;
         double leftBackPower = drive - strafe - turn;
         double rightBackPower = drive + strafe - turn;
-
-        double truePosX = pos.getX(distanceUnit);
-        double truePosY = pos.getY(distanceUnit);
-        boolean flag = true;
 
         double maxPower = Math.max(
                 Math.max(Math.abs(leftFrontPower), Math.abs(rightFrontPower)),
@@ -126,30 +171,6 @@ public class McanumOpMode extends LinearOpMode {
             leftBackPower /= maxPower;
             rightBackPower /= maxPower;
         }
-
-        /*if(leftFrontPower == 0 && leftBackPower == 0 && rightFrontPower == 0 && rightBackPower == 0){
-            flag = true;
-        }
-        else{flag = false;}
-
-        if(flag == true){
-            odo.update();
-
-            while(truePosX > pos.getX(distanceUnit) + 2 || truePosX < pos.getX(distanceUnit) - 2){
-                if(pos.getX(distanceUnit) - truePosX > 0){
-                    leftFrontPower = -1;
-                    rightFrontPower = -1;
-                    leftBackPower = -1;
-                    rightBackPower = -1;
-                }
-                else{
-                    leftFrontPower = 1;
-                    rightFrontPower = 1;
-                    leftBackPower = 1;
-                    rightBackPower = 1;
-                }
-            }
-        }*/
 
         LF.setPower(leftFrontPower);
         RF.setPower(rightFrontPower);
