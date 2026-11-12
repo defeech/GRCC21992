@@ -131,8 +131,8 @@ public class McanumOpMode extends LinearOpMode {
         double dy = antiAttackTarget.getY(distanceUnit) - pos.getY(distanceUnit);
         double dHeading = antiAttackTarget.getHeading(angleUnit) - pos.getHeading(angleUnit);
 
-        while (dHeading > 180) dHeading -= 360;
-        while (dHeading < -180) dHeading += 360;
+        while (dHeading > 180){dHeading -= 360;}
+        while (dHeading < -180){dHeading += 360;}
 
         double headingRad = Math.toRadians(pos.getHeading(angleUnit));
 
