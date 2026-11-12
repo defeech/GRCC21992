@@ -58,12 +58,11 @@ public class McanumOpMode extends LinearOpMode {
     DistanceUnit distanceUnit = DistanceUnit.CM;
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
-
-    // Anti-attack (position hold) settings
-    private static final double STICK_DEADBAND = 0.05;
-    private static final double ANTI_ATTACK_P = 0.05;         // power per cm of position error
-    private static final double ANTI_ATTACK_TURN_P = 0.015;   // power per degree of heading error
-    private static final double MAX_CORRECTION = 0.5;         // cap correction power
+    
+    private static final double StickDeadband = 0.05;
+    private static final double AntiAttackP = 0.05;
+    private static final double AntiAttackTurnP = 0.015;
+    private static final double MaxCorrection = 0.5;      
     private Pose2D antiAttackTarget = null;
 
     @Override
@@ -110,42 +109,39 @@ public class McanumOpMode extends LinearOpMode {
         double strafe = -gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
 
-        boolean manualInput = Math.abs(drive) > STICK_DEADBAND
-                || Math.abs(strafe) > STICK_DEADBAND
-                || Math.abs(turn) > STICK_DEADBAND;
+        boolean mInput = Math.abs(drive) > StickDeadband
+                || Math.abs(strafe) > StickDeadband
+                || Math.abs(turn) > StickDeadband;
 
-        if (manualInput) {
-            // While driving, keep updating the hold position.
+        if (mInput) {
             antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
             MotorsPower(drive, strafe, turn);
-        } else {
-            // No driver input -> hold position against pushes.
+        }
+        else {
             if (antiAttackTarget == null) {
                 antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
             }
-            double[] correction = antiAttackCorrection();
+            double[] correction = Correction();
             MotorsPower(correction[0], correction[1], correction[2]);
         }
     }
 
-    private double[] antiAttackCorrection() {
+    private double[] Correction() {
         double dx = antiAttackTarget.getX(distanceUnit) - pos.getX(distanceUnit);
         double dy = antiAttackTarget.getY(distanceUnit) - pos.getY(distanceUnit);
         double dHeading = antiAttackTarget.getHeading(angleUnit) - pos.getHeading(angleUnit);
 
-        // Normalize heading error to [-180, 180]
         while (dHeading > 180) dHeading -= 360;
         while (dHeading < -180) dHeading += 360;
 
         double headingRad = Math.toRadians(pos.getHeading(angleUnit));
 
-        // Convert field-frame error to robot-frame error.
-        double robotForward = dx * Math.cos(headingRad) + dy * Math.sin(headingRad);
-        double robotStrafe = -dx * Math.sin(headingRad) + dy * Math.cos(headingRad);
+        double сDrive = dx * Math.cos(headingRad) + dy * Math.sin(headingRad);
+        double сStrafe = -dx * Math.sin(headingRad) + dy * Math.cos(headingRad);
 
-        double drive = clamp(robotForward * ANTI_ATTACK_P, -MAX_CORRECTION, MAX_CORRECTION);
-        double strafe = clamp(robotStrafe * ANTI_ATTACK_P, -MAX_CORRECTION, MAX_CORRECTION);
-        double turn = clamp(dHeading * ANTI_ATTACK_TURN_P, -MAX_CORRECTION, MAX_CORRECTION);
+        double drive = clamp(сDrive * AntiAttackP, -MaxCorrection, MaxCorrection);
+        double strafe = clamp(сStrafe * AntiAttackP, -MaxCorrection, MaxCorrection);
+        double turn = clamp(dHeading * AntiAttackTurnP, -MaxCorrection, MaxCorrection);
 
         return new double[]{drive, strafe, turn};
     }
@@ -184,6 +180,10 @@ public class McanumOpMode extends LinearOpMode {
         }
         Shooter.setVelocity(0);
     }*/
+
+    private double MotorVelocity(double rpm, double mTicks){
+        return rpm * mTicks / 60;
+    }
 
     private void updateTelemetry() {
         double newTime = getRuntime();
