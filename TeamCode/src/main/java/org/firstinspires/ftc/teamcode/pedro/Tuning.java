@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import androidx.annotation.NonNull;
+
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
@@ -10,6 +12,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Процедуры AutoTune. Пока OpMode запущен, открыть в браузере http://192.168.43.1:10158
@@ -34,6 +37,8 @@ public class Tuning {
                 h -> new Mecanum(h, Constants.drivetrainConfig));
     }
 
+    @NonNull
+    @Contract(" -> new")
     @Tuner
     public static Procedure tests() {
         return new Tests(

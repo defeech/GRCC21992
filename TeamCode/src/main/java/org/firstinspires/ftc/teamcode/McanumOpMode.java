@@ -45,25 +45,30 @@ public class McanumOpMode extends LinearOpMode {
     double ticks = 2786.2;
 
     GoBildaPinpointDriver odo;
+
     private DcMotor RF = null;
     private DcMotor RB = null;
     private DcMotor LF = null;
     private DcMotor LB = null;
-    private DcMotorEx Shooter = null;
+    //private DcMotorEx Shooter = null;
+    //private DcMotorEx Intake = null;
 
     double oldTime = 0;
-
     private ElapsedTime runtime = new ElapsedTime();
 
     DistanceUnit distanceUnit = DistanceUnit.CM;
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
     
-    private static final double StickDeadband = 0.05;
-    private static final double AntiAttackP = 0.05;
-    private static final double AntiAttackTurnP = 0.015;
-    private static final double MaxCorrection = 0.5;      
+    private static final double StickDeadband = 0;
+    private static final double AntiAttackP = 0.01;
+    private static final double AntiAttackTurnP = 0.003;
+    private static final double MaxCorrection = 0.1;
     private Pose2D antiAttackTarget = null;
+
+    private boolean isShooting = true;
+    private boolean isTaking = true;
+    private boolean isTakingR = true;
 
     @Override
     public void runOpMode() {
@@ -73,16 +78,23 @@ public class McanumOpMode extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        //Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        //Intake = hardwareMap.get(DcMotorEx.class, "intake");
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        //Shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        //Intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+
+        //Shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        //Intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         RF.setZeroPowerBehavior(BRAKE);
         RB.setZeroPowerBehavior(BRAKE);
         LF.setZeroPowerBehavior(BRAKE);
         LB.setZeroPowerBehavior(BRAKE);
-        Shooter.setZeroPowerBehavior(BRAKE);
+        //Shooter.setZeroPowerBehavior(BRAKE);
 
         odo.setOffsets(-84.0, -168.0, DistanceUnit.MM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -98,20 +110,20 @@ public class McanumOpMode extends LinearOpMode {
 
             Moving();
 
-            //Shooting();
+            Usable();
 
             updateTelemetry();
         }
     }
 
     private void Moving() {
-        double drive = -gamepad1.left_stick_x;
+        double drive = gamepad1.left_stick_x;
         double strafe = -gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
 
-        boolean mInput = Math.abs(drive) > StickDeadband
+        boolean mInput = true;/*Math.abs(drive) > StickDeadband
                 || Math.abs(strafe) > StickDeadband
-                || Math.abs(turn) > StickDeadband;
+                || Math.abs(turn) > StickDeadband;*/
 
         if (mInput) {
             antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
@@ -147,14 +159,14 @@ public class McanumOpMode extends LinearOpMode {
     }
 
     private double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
+        return Math.max(min, Math.min(max,value));
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
         double leftFrontPower = drive + strafe - turn;
         double rightFrontPower = drive - strafe - turn;
-        double leftBackPower = drive - strafe - turn;
-        double rightBackPower = drive + strafe - turn;
+        double leftBackPower = drive - strafe + turn;
+        double rightBackPower = drive + strafe + turn;
 
         double maxPower = Math.max(
                 Math.max(Math.abs(leftFrontPower), Math.abs(rightFrontPower)),
@@ -174,12 +186,43 @@ public class McanumOpMode extends LinearOpMode {
         RB.setPower(rightBackPower);
     }
 
-    /*private void Shooting() {
-        if(gamepad1.a){
-            Shooter.setVelocity(3500);
+    private void Usable() {
+
+        if(gamepad1.a) {
+            if (!isShooting) {
+                //Shooter.setPower(1);
+                //Shooter.setVelocity(MotorVelocity(10000, Shooter.getMotorType().getTicksPerRev()));
+            }
+            else{
+                //Shooter.setPower(0);
+                //Shooter.setVelocity(0);
+            }
+            isShooting = !isShooting;
+            sleep(100);
         }
-        Shooter.setVelocity(0);
-    }*/
+
+        if(gamepad1.b){
+            if (!isTaking) {
+                //Intake.setVelocity(MotorVelocity(3000, Shooter.getMotorType().getTicksPerRev()));
+            }
+            else{
+                //Intake.setVelocity(0);
+            }
+            isTaking = !isTaking;
+            sleep(100);
+        }
+
+        if(gamepad1.x){
+            if (!isTakingR) {
+                //Intake.setVelocity(MotorVelocity(-3000, Shooter.getMotorType().getTicksPerRev()));
+            }
+            else{
+                //Intake.setVelocity(0);
+            }
+            isTakingR = !isTakingR;
+            sleep(100);
+        }
+    }
 
     private double MotorVelocity(double rpm, double mTicks){
         return rpm * mTicks / 60;

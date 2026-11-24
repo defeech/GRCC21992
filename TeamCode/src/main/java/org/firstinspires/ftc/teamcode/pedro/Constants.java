@@ -46,6 +46,7 @@ public class Constants {
                 // Значения из McanumOpMode: odo.setOffsets(-84, -168, MM) => дюймы.
                 c.xPodOffset.set(-3.307);
                 c.yPodOffset.set(-6.614);
+
                 c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -53,7 +54,6 @@ public class Constants {
                 c.offsetUnits.set(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.INCH);
             }
     );
-
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
                 Controller primaryTranslationalForward = Controller.proportional(0.3);

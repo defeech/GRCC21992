@@ -13,13 +13,6 @@ public class AutonomousShortANY extends LinearOpMode {
     private DcMotor RB = null;
     private DcMotor LF = null;
     private DcMotor LB = null;
-    private DcMotorEx SM = null;
-    private DcMotor CM = null;
-
-    int RFpos;
-    int RBpos;
-    int LFpos;
-    int LBpos;
 
     @Override
     public void runOpMode() {
@@ -27,56 +20,18 @@ public class AutonomousShortANY extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        SM = hardwareMap.get(DcMotorEx.class, "sm");
 
 
-        RF.setDirection(DcMotorSimple.Direction.REVERSE);
+        LB.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        RB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        LB.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        RF.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        LF.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        RB.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        LB.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        RF.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        LF.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-
-        RBpos = 0;
-        RFpos = 0;
-        LBpos = 0;
-        LFpos = 0;
-
         waitForStart();
-
-        drive(500, -500, -500, 500, 0.3);
+        LF.setPower(0.5);
+        LB.setPower(0.5);
+        RF.setPower(0.5);
+        RB.setPower(0.5);
+        sleep(300);
 
     }
 
-    private void drive(int RBtarg, int LBtarg, int RFtarg, int LFtarg, double speed) {
-        RBpos += RBtarg;
-        RFpos += RFtarg;
-        LBpos += LBtarg;
-        LFpos += LFtarg;
-
-        RB.setTargetPosition(RBpos);
-        RF.setTargetPosition(RFpos);
-        LB.setTargetPosition(LBpos);
-        LF.setTargetPosition(LFpos);
-
-        RB.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        RF.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        LB.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        LF.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-
-        RF.setPower(speed);
-        LF.setPower(speed);
-        LB.setPower(speed);
-        RB.setPower(speed);
-
-        while (opModeIsActive() && RB.isBusy() && LB.isBusy() && RF.isBusy() && LF.isBusy()) {
-            idle();
-        }
-    }
 }
