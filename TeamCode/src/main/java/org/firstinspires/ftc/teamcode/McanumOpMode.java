@@ -60,7 +60,7 @@ public class McanumOpMode extends LinearOpMode {
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
     
-    private static final double StickDeadband = 0;
+    private static final double StickDeadband = 0.03;
     private static final double AntiAttackP = 0.01;
     private static final double AntiAttackTurnP = 0.003;
     private static final double MaxCorrection = 0.1;
