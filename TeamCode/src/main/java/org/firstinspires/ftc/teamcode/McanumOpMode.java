@@ -133,12 +133,12 @@ public class McanumOpMode extends LinearOpMode {
             if (antiAttackTarget == null) {
                 antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
             }
-            double[] correction = Correction();
+            double[] correction = Correction(antiAttackTarget);
             MotorsPower(correction[0], correction[1], correction[2]);
         }
     }
 
-    private double[] Correction() {
+    private double[] Correction(Pose2D antiAttackTarget) {
         double dx = antiAttackTarget.getX(distanceUnit) - pos.getX(distanceUnit);
         double dy = antiAttackTarget.getY(distanceUnit) - pos.getY(distanceUnit);
         double dHeading = antiAttackTarget.getHeading(angleUnit) - pos.getHeading(angleUnit);
@@ -148,8 +148,8 @@ public class McanumOpMode extends LinearOpMode {
 
         double headingRad = Math.toRadians(pos.getHeading(angleUnit));
 
-        double сDrive = dx * Math.cos(headingRad) + dy * Math.sin(headingRad);
-        double сStrafe = -dx * Math.sin(headingRad) + dy * Math.cos(headingRad);
+        double сDrive = dx * Math.cos(headingRad)/* + dy * Math.sin(headingRad)*/;
+        double сStrafe = /*-dx * Math.sin(headingRad) + */dy * Math.cos(headingRad);
 
         double drive = clamp(сDrive * AntiAttackP, -MaxCorrection, MaxCorrection);
         double strafe = clamp(сStrafe * AntiAttackP, -MaxCorrection, MaxCorrection);
