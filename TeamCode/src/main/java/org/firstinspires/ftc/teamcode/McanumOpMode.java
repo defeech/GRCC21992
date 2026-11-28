@@ -52,6 +52,8 @@ public class McanumOpMode extends LinearOpMode {
     //private DcMotorEx Shooter = null;
     //private DcMotorEx Intake = null;
 
+    private Servo AimServo = null;
+
     double oldTime = 0;
     private ElapsedTime runtime = new ElapsedTime();
 
@@ -67,6 +69,12 @@ public class McanumOpMode extends LinearOpMode {
     private static final double HeadingDeadzone = 2.0;
     private static final double LowPriority = 5.0;
     private Pose2D antiAttackTarget = null;
+
+    // Turret aiming settings
+    private static final double TURRET_GEAR_RATIO = 1.0;   // servo rotations per one turret rotation
+    private static final double TURRET_DIRECTION = 1.0;    // -1.0 if servo rotates opposite to turret
+    private static final double SERVO_CENTER = 0.5;        // servo position when turret faces forward
+    private static final double TARGET_EPSILON_CM = 1.0;   // ignore aiming if closer than this
     
     private double lastDx = 0;
     private double lastDy = 0;
@@ -75,10 +83,8 @@ public class McanumOpMode extends LinearOpMode {
     private double lastCStrafe = 0;
     private double lastCTurn = 0;
 
-    private double xTargetInch= 0;
-    private double yTargetInch = 0;
-
-    Pose2D AimTarget = new Pose2D(distanceUnit, xTargetInch, yTargetInch, angleUnit, 0);
+    private double xTargetCM = 200;
+    private double yTargetCM = 200;
 
     private boolean isShooting = true;
     private boolean isTaking = true;
@@ -95,6 +101,8 @@ public class McanumOpMode extends LinearOpMode {
         //Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         //Intake = hardwareMap.get(DcMotorEx.class, "intake");
 
+        AimServo = hardwareMap.get(Servo.class, "aimservo");
+
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -110,7 +118,7 @@ public class McanumOpMode extends LinearOpMode {
         LB.setZeroPowerBehavior(BRAKE);
         //Shooter.setZeroPowerBehavior(BRAKE);
 
-        odo.setOffsets(-84.0, -168.0, DistanceUnit.MM);
+        odo.setOffsets(-84.0, -168.0, DistanceUnit.CM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         odo.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
         odo.resetPosAndIMU();
@@ -127,6 +135,8 @@ public class McanumOpMode extends LinearOpMode {
             Usable();
 
             updateTelemetry();
+
+            ShooterAim(xTargetCM, yTargetCM);
         }
     }
 
@@ -196,8 +206,36 @@ public class McanumOpMode extends LinearOpMode {
         return Math.max(min, Math.min(max,value));
     }
 
-    private void ShooterAim(Pose2D AimTarget){
+    private void ShooterAim(double xTarget, double yTarget) {
+        double x = pos.getX(distanceUnit);
+        double y = pos.getY(distanceUnit);
+        double robotHeading = pos.getHeading(angleUnit);
 
+        double dx = xTarget - x;
+        double dy = yTarget - y;
+        double dist = Math.hypot(dx, dy);
+
+        if (dist < TARGET_EPSILON_CM) {
+            return;
+        }
+
+        // Angle to target in field frame (0 = +X axis, CCW positive)
+        double targetFieldAngle = Math.toDegrees(Math.atan2(dy, dx));
+
+        // Angle to target relative to robot forward direction
+        double relativeAngle = targetFieldAngle - robotHeading;
+
+        // Normalize to [-180, 180]
+        while (relativeAngle > 180) relativeAngle -= 360;
+        while (relativeAngle < -180) relativeAngle += 360;
+
+        // Convert turret angle to servo angle through the gear train
+        double servoAngle = relativeAngle * TURRET_GEAR_RATIO * TURRET_DIRECTION;
+
+        // Map servo angle to position; 180 deg servo -> position range 0..1
+        double servoPos = SERVO_CENTER + servoAngle / 180.0;
+
+        AimServo.setPosition(clamp(servoPos, 0.0, 1.0));
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {

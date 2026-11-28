@@ -50,8 +50,8 @@ public class Constants {
                 c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-                c.globalDistanceUnit.set(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.INCH);
-                c.offsetUnits.set(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.INCH);
+                c.globalDistanceUnit.set(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.CM);
+                c.offsetUnits.set(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.CM);
             }
     );
     public static ForesightConfig foresightConfig = new ForesightConfig(
