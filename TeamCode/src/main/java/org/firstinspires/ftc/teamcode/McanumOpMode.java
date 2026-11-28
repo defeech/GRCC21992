@@ -42,8 +42,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 //@Disabled
 
 public class McanumOpMode extends LinearOpMode {
-    double ticks = 2786.2;
-
+    
     GoBildaPinpointDriver odo;
 
     private DcMotor RF = null;
@@ -60,11 +59,26 @@ public class McanumOpMode extends LinearOpMode {
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
     
-    private static final double StickDeadband = 0.03;
-    private static final double AntiAttackP = 0.01;
-    private static final double AntiAttackTurnP = 0.003;
-    private static final double MaxCorrection = 0.1;
+    private static final double StickDeadzone = 0.03;
+    private static final double AntiAttackP = 0.05;
+    private static final double AntiAttackTurnP = 0.02;
+    private static final double MaxCorrection = 0.5;
+    private static final double MaxTurnCorrection = 0.3;
+    private static final double HeadingDeadzone = 2.0;
+    private static final double LowPriority = 5.0;
     private Pose2D antiAttackTarget = null;
+    
+    private double lastDx = 0;
+    private double lastDy = 0;
+    private double lastDHeading = 0;
+    private double lastCDrive = 0;
+    private double lastCStrafe = 0;
+    private double lastCTurn = 0;
+
+    private double xTargetInch= 0;
+    private double yTargetInch = 0;
+
+    Pose2D AimTarget = new Pose2D(distanceUnit, xTargetInch, yTargetInch, angleUnit, 0);
 
     private boolean isShooting = true;
     private boolean isTaking = true;
@@ -121,9 +135,9 @@ public class McanumOpMode extends LinearOpMode {
         double strafe = -gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
 
-        boolean mInput = true;/*Math.abs(drive) > StickDeadband
-                || Math.abs(strafe) > StickDeadband
-                || Math.abs(turn) > StickDeadband;*/
+        boolean mInput = Math.abs(drive) > StickDeadzone
+                || Math.abs(strafe) > StickDeadzone
+                || Math.abs(turn) > StickDeadzone;
 
         if (mInput) {
             antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
@@ -148,18 +162,42 @@ public class McanumOpMode extends LinearOpMode {
 
         double headingRad = Math.toRadians(pos.getHeading(angleUnit));
 
-        double сDrive = dx * Math.cos(headingRad)/* + dy * Math.sin(headingRad)*/;
-        double сStrafe = /*-dx * Math.sin(headingRad) + */dy * Math.cos(headingRad);
+        double cDrive = dx * Math.sin(headingRad) - dy * Math.cos(headingRad);
+        double cStrafe = -dx * Math.cos(headingRad) - dy * Math.sin(headingRad);
 
-        double drive = clamp(сDrive * AntiAttackP, -MaxCorrection, MaxCorrection);
-        double strafe = clamp(сStrafe * AntiAttackP, -MaxCorrection, MaxCorrection);
-        double turn = clamp(dHeading * AntiAttackTurnP, -MaxCorrection, MaxCorrection);
+        double drive = clamp(cDrive * AntiAttackP, -MaxCorrection, MaxCorrection);
+        double strafe = clamp(cStrafe * AntiAttackP, -MaxCorrection, MaxCorrection);
+        
+        double turn;
+        
+        if (Math.abs(dHeading) < HeadingDeadzone) {
+            turn = 0;
+        } 
+        else {
+            turn = clamp(dHeading * AntiAttackTurnP, -MaxTurnCorrection, MaxTurnCorrection);
+        }
+        
+        if (Math.abs(dHeading) > LowPriority) {
+            drive = 0;
+            strafe = 0;
+        }
+
+        lastDx = dx;
+        lastDy = dy;
+        lastDHeading = dHeading;
+        lastCDrive = cDrive;
+        lastCStrafe = cStrafe;
+        lastCTurn = turn;
 
         return new double[]{drive, strafe, turn};
     }
 
     private double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max,value));
+    }
+
+    private void ShooterAim(Pose2D AimTarget){
+
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
@@ -244,6 +282,14 @@ public class McanumOpMode extends LinearOpMode {
         telemetry.addData("RF Power", "%.2f", RF.getPower());
         telemetry.addData("LB Power", "%.2f", LB.getPower());
         telemetry.addData("RB Power", "%.2f", RB.getPower());
+
+        telemetry.addLine("Коррекция: ");
+        telemetry.addData("dx", "%.1f", lastDx);
+        telemetry.addData("dy", "%.1f", lastDy);
+        telemetry.addData("dHeading", "%.1f", lastDHeading);
+        telemetry.addData("cDrive", "%.2f", lastCDrive);
+        telemetry.addData("cStrafe", "%.2f", lastCStrafe);
+        telemetry.addData("cTurn", "%.2f", lastCTurn);
 
         telemetry.addLine("Статусы: ");
         telemetry.addData("Odometry Status", odo.getDeviceStatus());
