@@ -26,6 +26,7 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -49,10 +50,11 @@ public class McanumOpMode extends LinearOpMode {
     private DcMotor RB = null;
     private DcMotor LF = null;
     private DcMotor LB = null;
-    //private DcMotorEx Shooter = null;
-    //private DcMotorEx Intake = null;
+    private DcMotorEx Shooter = null;
+    private DcMotorEx Intake = null;
 
-    private Servo AimServo = null;
+    private CRServo AimServo = null;
+    int a = 0;
 
     double oldTime = 0;
     private ElapsedTime runtime = new ElapsedTime();
@@ -61,27 +63,7 @@ public class McanumOpMode extends LinearOpMode {
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
     
-    private static final double StickDeadzone = 0.03;
-    private static final double AntiAttackP = 0.05;
-    private static final double AntiAttackTurnP = 0.02;
-    private static final double MaxCorrection = 0.5;
-    private static final double MaxTurnCorrection = 0.3;
-    private static final double HeadingDeadzone = 2.0;
-    private static final double LowPriority = 5.0;
     private Pose2D antiAttackTarget = null;
-
-    // Turret aiming settings
-    private static final double TURRET_GEAR_RATIO = 1.0;   // servo rotations per one turret rotation
-    private static final double TURRET_DIRECTION = 1.0;    // -1.0 if servo rotates opposite to turret
-    private static final double SERVO_CENTER = 0.5;        // servo position when turret faces forward
-    private static final double TARGET_EPSILON_CM = 1.0;   // ignore aiming if closer than this
-    
-    private double lastDx = 0;
-    private double lastDy = 0;
-    private double lastDHeading = 0;
-    private double lastCDrive = 0;
-    private double lastCStrafe = 0;
-    private double lastCTurn = 0;
 
     private double xTargetCM = 200;
     private double yTargetCM = 200;
@@ -98,25 +80,25 @@ public class McanumOpMode extends LinearOpMode {
         RB = hardwareMap.get(DcMotor.class, "rb");
         LF = hardwareMap.get(DcMotor.class, "lf");
         LB = hardwareMap.get(DcMotor.class, "lb");
-        //Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        //Intake = hardwareMap.get(DcMotorEx.class, "intake");
+        Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        Intake = hardwareMap.get(DcMotorEx.class, "intake");
 
-        AimServo = hardwareMap.get(Servo.class, "aimservo");
+        AimServo = hardwareMap.get(CRServo.class, "aimservo");
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        //Shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        //Intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        Shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        Intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
-        //Shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        //Intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        Shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        Intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         RF.setZeroPowerBehavior(BRAKE);
         RB.setZeroPowerBehavior(BRAKE);
         LF.setZeroPowerBehavior(BRAKE);
         LB.setZeroPowerBehavior(BRAKE);
-        //Shooter.setZeroPowerBehavior(BRAKE);
+        Shooter.setZeroPowerBehavior(BRAKE);
 
         odo.setOffsets(-84.0, -168.0, DistanceUnit.CM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -136,29 +118,29 @@ public class McanumOpMode extends LinearOpMode {
 
             updateTelemetry();
 
-            ShooterAim(xTargetCM, yTargetCM);
+            //ShooterAim(xargetTCM, yTargetCM);
         }
     }
 
     private void Moving() {
-        double drive = gamepad1.left_stick_x;
-        double strafe = -gamepad1.left_stick_y;
+        double drive = -gamepad1.left_stick_x;
+        double strafe = gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
 
-        boolean mInput = Math.abs(drive) > StickDeadzone
-                || Math.abs(strafe) > StickDeadzone
-                || Math.abs(turn) > StickDeadzone;
+        boolean mInput = true;/*Math.abs(drive) > 0.03
+                || Math.abs(strafe) > 0.03
+                || Math.abs(turn) > 0.03;*/
 
         if (mInput) {
-            antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
+            //antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
             MotorsPower(drive, strafe, turn);
         }
         else {
-            if (antiAttackTarget == null) {
-                antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
-            }
-            double[] correction = Correction(antiAttackTarget);
-            MotorsPower(correction[0], correction[1], correction[2]);
+            //if (antiAttackTarget == null) {
+            //    antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
+            //}
+            //double[] correction = Correction(antiAttackTarget);
+            //MotorsPower(correction[0], correction[1], correction[2]);
         }
     }
 
@@ -175,34 +157,27 @@ public class McanumOpMode extends LinearOpMode {
         double cDrive = dx * Math.sin(headingRad) - dy * Math.cos(headingRad);
         double cStrafe = -dx * Math.cos(headingRad) - dy * Math.sin(headingRad);
 
-        double drive = clamp(cDrive * AntiAttackP, -MaxCorrection, MaxCorrection);
-        double strafe = clamp(cStrafe * AntiAttackP, -MaxCorrection, MaxCorrection);
+        double drive = limit(cDrive * 0.05, -0.5, 0.5);
+        double strafe = limit(cStrafe * 0.05, -0.5, 0.5);
         
         double turn;
         
-        if (Math.abs(dHeading) < HeadingDeadzone) {
+        if (Math.abs(dHeading) < 2) {
             turn = 0;
         } 
         else {
-            turn = clamp(dHeading * AntiAttackTurnP, -MaxTurnCorrection, MaxTurnCorrection);
+            turn = limit(dHeading * 0.02, -0.3, 0.3);
         }
         
-        if (Math.abs(dHeading) > LowPriority) {
+        if (Math.abs(dHeading) > 5) {
             drive = 0;
             strafe = 0;
         }
 
-        lastDx = dx;
-        lastDy = dy;
-        lastDHeading = dHeading;
-        lastCDrive = cDrive;
-        lastCStrafe = cStrafe;
-        lastCTurn = turn;
-
         return new double[]{drive, strafe, turn};
     }
 
-    private double clamp(double value, double min, double max) {
+    private double limit(double value, double min, double max) {
         return Math.max(min, Math.min(max,value));
     }
 
@@ -215,27 +190,22 @@ public class McanumOpMode extends LinearOpMode {
         double dy = yTarget - y;
         double dist = Math.hypot(dx, dy);
 
-        if (dist < TARGET_EPSILON_CM) {
+        if (dist < 1) {
             return;
         }
 
-        // Angle to target in field frame (0 = +X axis, CCW positive)
         double targetFieldAngle = Math.toDegrees(Math.atan2(dy, dx));
 
-        // Angle to target relative to robot forward direction
-        double relativeAngle = targetFieldAngle - robotHeading;
+        double sAngle = targetFieldAngle - robotHeading;
 
-        // Normalize to [-180, 180]
-        while (relativeAngle > 180) relativeAngle -= 360;
-        while (relativeAngle < -180) relativeAngle += 360;
+        while (sAngle > 180) {sAngle -= 360;}
+        while (sAngle < -180) {sAngle += 360;}
 
-        // Convert turret angle to servo angle through the gear train
-        double servoAngle = relativeAngle * TURRET_GEAR_RATIO * TURRET_DIRECTION;
+        double servoAngle = sAngle * 1 * 1;
 
-        // Map servo angle to position; 180 deg servo -> position range 0..1
-        double servoPos = SERVO_CENTER + servoAngle / 180.0;
+        double servoPos = 0.5 + servoAngle / 180.0;
 
-        AimServo.setPosition(clamp(servoPos, 0.0, 1.0));
+        //AimServo.setPosition(limit(servoPos, 0.0, 1.0));
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
@@ -265,39 +235,41 @@ public class McanumOpMode extends LinearOpMode {
     private void Usable() {
 
         if(gamepad1.a) {
+            isShooting = !isShooting;
             if (!isShooting) {
-                //Shooter.setPower(1);
-                //Shooter.setVelocity(MotorVelocity(10000, Shooter.getMotorType().getTicksPerRev()));
+                Shooter.setPower(0.2);
+                //Shooter.setVelocity(MotorVelocity(10, Shooter.getMotorType().getTicksPerRev()));
             }
             else{
-                //Shooter.setPower(0);
+                Shooter.setPower(0);
                 //Shooter.setVelocity(0);
             }
-            isShooting = !isShooting;
             sleep(100);
         }
 
         if(gamepad1.b){
+            isTaking = !isTaking;
             if (!isTaking) {
-                //Intake.setVelocity(MotorVelocity(3000, Shooter.getMotorType().getTicksPerRev()));
+                Intake.setPower(0.7);
             }
             else{
-                //Intake.setVelocity(0);
+                Intake.setPower(0);
             }
-            isTaking = !isTaking;
             sleep(100);
         }
 
         if(gamepad1.x){
             if (!isTakingR) {
-                //Intake.setVelocity(MotorVelocity(-3000, Shooter.getMotorType().getTicksPerRev()));
+                Intake.setPower(-0.5);
             }
             else{
-                //Intake.setVelocity(0);
+                Intake.setPower(0);
             }
             isTakingR = !isTakingR;
             sleep(100);
         }
+
+        AimServo.setPower(gamepad1.right_stick_x);
     }
 
     private double MotorVelocity(double rpm, double mTicks){
@@ -320,14 +292,6 @@ public class McanumOpMode extends LinearOpMode {
         telemetry.addData("RF Power", "%.2f", RF.getPower());
         telemetry.addData("LB Power", "%.2f", LB.getPower());
         telemetry.addData("RB Power", "%.2f", RB.getPower());
-
-        telemetry.addLine("Коррекция: ");
-        telemetry.addData("dx", "%.1f", lastDx);
-        telemetry.addData("dy", "%.1f", lastDy);
-        telemetry.addData("dHeading", "%.1f", lastDHeading);
-        telemetry.addData("cDrive", "%.2f", lastCDrive);
-        telemetry.addData("cStrafe", "%.2f", lastCStrafe);
-        telemetry.addData("cTurn", "%.2f", lastCTurn);
 
         telemetry.addLine("Статусы: ");
         telemetry.addData("Odometry Status", odo.getDeviceStatus());
