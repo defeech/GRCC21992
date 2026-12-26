@@ -219,7 +219,7 @@ public class McanumOpMode extends LinearOpMode {
 
         double servoAngle = sAngle * (65.f / 68.f);
 
-        double servoPos = 0.5 + servoAngle / 180.0;
+        double servoPos = 0.5 - servoAngle / 180.0;
 
         AimServo.setPosition(limit(servoPos, 0.0, 1.0));
 
