@@ -8,7 +8,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 @Autonomous(name = "MecanumAuto")
 public class MecanumAuto extends LinearOpMode {
-    //define
     private DcMotor RF = null;
     private DcMotor RB = null;
     private DcMotor LF = null;

@@ -30,7 +30,6 @@ public class Constants {
                 c.frontRightName.set("rf");
                 c.backRightName.set("rb");
 
-                // В текущем коде команды RF и LF реверсированы.
                 c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
                 c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
                 c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
@@ -43,7 +42,6 @@ public class Constants {
     public static PinpointConfig localizerConfig = new PinpointConfig(
             c -> {
                 c.name.set("odo");
-                // Значения из McanumOpMode: odo.setOffsets(-84, -168, MM) => дюймы.
                 c.xPodOffset.set(-3.307);
                 c.yPodOffset.set(-6.614);
 

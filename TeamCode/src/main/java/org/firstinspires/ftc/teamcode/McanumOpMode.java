@@ -53,8 +53,8 @@ public class McanumOpMode extends LinearOpMode {
     private DcMotorEx Shooter = null;
     private DcMotorEx Intake = null;
 
-    private CRServo AimServo = null;
-    int a = 0;
+    private Servo AimServo = null;
+    float a = 0;
 
     double oldTime = 0;
     private ElapsedTime runtime = new ElapsedTime();
@@ -62,15 +62,26 @@ public class McanumOpMode extends LinearOpMode {
     DistanceUnit distanceUnit = DistanceUnit.CM;
     AngleUnit angleUnit = AngleUnit.DEGREES;
     Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
-    
     private Pose2D antiAttackTarget = null;
 
-    private double xTargetCM = 200;
-    private double yTargetCM = 200;
+    private double xTargetCM = 0;
+    private double yTargetCM = 0;
+    private Pose2D startPos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
 
     private boolean isShooting = true;
     private boolean isTaking = true;
     private boolean isTakingR = true;
+
+    //max = 2520 ticks/sec
+    // max rpm = 5400
+
+    //PIDF for shooter
+    double P = 12;
+    double I = 0;
+    double D = 0;
+    double F = 13;
+
+    double TTicksPerSecond = (2520 / 60) * 28;
 
     @Override
     public void runOpMode() {
@@ -83,7 +94,7 @@ public class McanumOpMode extends LinearOpMode {
         Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         Intake = hardwareMap.get(DcMotorEx.class, "intake");
 
-        AimServo = hardwareMap.get(CRServo.class, "aimservo");
+        AimServo = hardwareMap.get(Servo.class, "aimservo");
 
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -100,10 +111,15 @@ public class McanumOpMode extends LinearOpMode {
         LB.setZeroPowerBehavior(BRAKE);
         Shooter.setZeroPowerBehavior(BRAKE);
 
-        odo.setOffsets(-84.0, -168.0, DistanceUnit.CM);
+        Shooter.setVelocityPIDFCoefficients(P, I, D, F);
+
+        odo.setOffsets(10.0, 21.0, DistanceUnit.CM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         odo.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
         odo.resetPosAndIMU();
+        odo.setPosition(startPos);
+
+        AimServo.setDirection(Servo.Direction.REVERSE);
 
         waitForStart();
         runtime.reset();
@@ -116,9 +132,9 @@ public class McanumOpMode extends LinearOpMode {
 
             Usable();
 
-            updateTelemetry();
+            ShooterAim(xTargetCM, yTargetCM);
 
-            //ShooterAim(xargetTCM, yTargetCM);
+            updateTelemetry();
         }
     }
 
@@ -136,11 +152,11 @@ public class McanumOpMode extends LinearOpMode {
             MotorsPower(drive, strafe, turn);
         }
         else {
-            //if (antiAttackTarget == null) {
-            //    antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
-            //}
-            //double[] correction = Correction(antiAttackTarget);
-            //MotorsPower(correction[0], correction[1], correction[2]);
+            if (antiAttackTarget == null) {
+                antiAttackTarget = new Pose2D(distanceUnit, pos.getX(distanceUnit), pos.getY(distanceUnit), angleUnit, pos.getHeading(angleUnit));
+            }
+            double[] correction = Correction(antiAttackTarget);
+            MotorsPower(correction[0], correction[1], correction[2]);
         }
     }
 
@@ -190,7 +206,7 @@ public class McanumOpMode extends LinearOpMode {
         double dy = yTarget - y;
         double dist = Math.hypot(dx, dy);
 
-        if (dist < 1) {
+        if (dist < 10) {
             return;
         }
 
@@ -201,17 +217,28 @@ public class McanumOpMode extends LinearOpMode {
         while (sAngle > 180) {sAngle -= 360;}
         while (sAngle < -180) {sAngle += 360;}
 
-        double servoAngle = sAngle * 1 * 1;
+        double servoAngle = sAngle * (65.f / 68.f);
 
         double servoPos = 0.5 + servoAngle / 180.0;
 
-        //AimServo.setPosition(limit(servoPos, 0.0, 1.0));
+        AimServo.setPosition(limit(servoPos, 0.0, 1.0));
+
+        telemetry.addData("x: ", x);
+        telemetry.addData("y: ", y);
+        telemetry.addData("robotHeading: ", robotHeading);
+        telemetry.addData("dx: ", dx);
+        telemetry.addData("dy: ", dy);
+        telemetry.addData("dist: ", dist);
+        telemetry.addData("targetField angle: ", targetFieldAngle);
+        telemetry.addData("sAngle: ", sAngle);
+        telemetry.addData("servo angle: ", servoAngle);
+        telemetry.addData("Servo pos: ", servoPos);
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
-        double leftFrontPower = drive + strafe - turn;
+        double leftFrontPower = -drive + strafe - turn;
         double rightFrontPower = drive - strafe - turn;
-        double leftBackPower = drive - strafe + turn;
+        double leftBackPower = -drive - strafe + turn;
         double rightBackPower = drive + strafe + turn;
 
         double maxPower = Math.max(
@@ -234,42 +261,45 @@ public class McanumOpMode extends LinearOpMode {
 
     private void Usable() {
 
-        if(gamepad1.a) {
-            isShooting = !isShooting;
-            if (!isShooting) {
-                Shooter.setPower(0.2);
-                //Shooter.setVelocity(MotorVelocity(10, Shooter.getMotorType().getTicksPerRev()));
-            }
-            else{
-                Shooter.setPower(0);
-                //Shooter.setVelocity(0);
-            }
-            sleep(100);
+        if(gamepad2.right_bumper) {
+            Shooter.setPower(0.92);
+            //Shooter.setVelocity(MotorVelocity(10, Shooter.getMotorType().getTicksPerRev()));
+        }
+        else if(gamepad2.left_bumper){
+            Shooter.setPower(0);
         }
 
-        if(gamepad1.b){
-            isTaking = !isTaking;
-            if (!isTaking) {
-                Intake.setPower(0.7);
-            }
-            else{
-                Intake.setPower(0);
-            }
-            sleep(100);
+        if(gamepad2.triangle){
+            Intake.setPower(1);
+        }
+        else if(gamepad2.square){
+            Intake.setPower(0);
         }
 
-        if(gamepad1.x){
+        if(gamepad2.circle){
             if (!isTakingR) {
-                Intake.setPower(-0.5);
+                sleep(100);
+                Intake.setPower(-1);
             }
             else{
                 Intake.setPower(0);
             }
             isTakingR = !isTakingR;
-            sleep(100);
         }
 
-        AimServo.setPower(gamepad1.right_stick_x);
+        if(gamepad2.dpad_left){
+            a-= 0.01;
+            if(a < 0){
+                a+= 0.01;
+            }
+        }
+        else if(gamepad2.dpad_right){
+            a+= 0.01;
+            if(a > 1) {
+                a-= 0.01;
+            }
+        }
+        //AimServo.setPosition(a);
     }
 
     private double MotorVelocity(double rpm, double mTicks){
@@ -292,6 +322,9 @@ public class McanumOpMode extends LinearOpMode {
         telemetry.addData("RF Power", "%.2f", RF.getPower());
         telemetry.addData("LB Power", "%.2f", LB.getPower());
         telemetry.addData("RB Power", "%.2f", RB.getPower());
+        telemetry.addData("a: ", a);
+        telemetry.addData("Ticks GoBilda: ", Shooter.getMotorType().getAchieveableMaxTicksPerSecond());
+        telemetry.addData("Shooter Velosity: ", Shooter.getVelocity());
 
         telemetry.addLine("Статусы: ");
         telemetry.addData("Odometry Status", odo.getDeviceStatus());

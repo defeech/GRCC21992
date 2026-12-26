@@ -26,7 +26,7 @@ public class PedroExampleAuto extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(33.3715, 8, 90);
-    private final Pose path1 = poseFactory.of(33.085, 118.2075, 180);
+    private final Pose path1 = poseFactory.of(33.085, 118.2075, 90);
 
     // Autonomous routine
     public Command autoRoutine() {
