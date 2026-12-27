@@ -27,11 +27,8 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -39,10 +36,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
-@TeleOp(name="CRServoTest", group="Linear OpMode")
+@TeleOp(name="ServoTest", group="Linear OpMode")
 //@Disabled
 
-public class CRServoTest extends LinearOpMode {
+public class ServoTest extends LinearOpMode {
 
     GoBildaPinpointDriver odo;
 
@@ -53,18 +50,12 @@ public class CRServoTest extends LinearOpMode {
     //private DcMotorEx Shooter = null;
     //private DcMotorEx Intake = null;
 
-    private CRServo AimServo = null;
+    private Servo AimServo = null;
+
+    private float a = 0;
 
     double oldTime = 0;
     private ElapsedTime runtime = new ElapsedTime();
-
-    DistanceUnit distanceUnit = DistanceUnit.CM;
-    AngleUnit angleUnit = AngleUnit.DEGREES;
-    Pose2D pos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
-
-    private boolean isShooting = true;
-    private boolean isTaking = true;
-    private boolean isTakingR = true;
 
     @Override
     public void runOpMode() {
@@ -77,8 +68,7 @@ public class CRServoTest extends LinearOpMode {
         //Shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         //Intake = hardwareMap.get(DcMotorEx.class, "intake");
 
-        AimServo = hardwareMap.get(CRServo.class, "aimservo");
-
+        AimServo = hardwareMap.get(Servo.class, "aimservo");
         RF.setDirection(DcMotorSimple.Direction.REVERSE);
         LF.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -103,12 +93,26 @@ public class CRServoTest extends LinearOpMode {
         runtime.reset();
 
         while (opModeIsActive()) {
-            if(gamepad1.a){
-                AimServo.setPower(1);
+            if(gamepad2.circle){
+                AimServo.setPosition(1);
             }
-            if(gamepad1.b){
-                AimServo.setPower(0);
+            if(gamepad2.cross){
+                AimServo.setPosition(0);
             }
+
+            if(gamepad2.dpad_left){
+                a-= 0.01;
+                if(a < 0){
+                    a+= 0.01;
+                }
+            }
+            else if(gamepad2.dpad_right){
+                a+= 0.01;
+                if(a > 1) {
+                    a-= 0.01;
+                }
+            }
+            AimServo.setPosition(a);
         }
     }
 }
