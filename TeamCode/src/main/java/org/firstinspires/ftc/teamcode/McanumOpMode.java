@@ -24,6 +24,8 @@ package org.firstinspires.ftc.teamcode;
 
 import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -53,6 +55,9 @@ public class McanumOpMode extends LinearOpMode {
     private DcMotorEx Shooter = null;
     private DcMotorEx Intake = null;
 
+    private static final double AIM_SERVO_TRAVEL_DEGREES = 270.0;
+    // At Pinpoint heading 0, the robot faces field +Y (90 degrees from +X).
+    private static final double AIM_HEADING_OFFSET_DEGREES = 90.0;
     private Servo AimServo = null;
     float a = 0;
 
@@ -85,6 +90,7 @@ public class McanumOpMode extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         odo = hardwareMap.get(GoBildaPinpointDriver.class,"odo");
 
         RF = hardwareMap.get(DcMotor.class, "rf");
@@ -113,13 +119,39 @@ public class McanumOpMode extends LinearOpMode {
 
         Shooter.setVelocityPIDFCoefficients(P, I, D, F);
 
-        odo.setOffsets(10.0, 21.0, DistanceUnit.CM);
+        // Observed Pinpoint frame at zero heading: +X is chassis right, +Y is chassis forward.
+        // X pod (yellow) is 20 cm toward -Y; Y pod (red) is 7 cm toward -X.
+        odo.setOffsets(-20.0, -7.0, DistanceUnit.CM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         odo.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
         odo.resetPosAndIMU();
         odo.setPosition(startPos);
 
         AimServo.setDirection(Servo.Direction.REVERSE);
+
+        boolean offsetsRead = false;
+        float appliedXOffsetCm = 0;
+        float appliedYOffsetCm = 0;
+        while (opModeInInit()) {
+            odo.update();
+            pos = odo.getPosition();
+            addPoseTelemetry();
+            telemetry.addData("Odometry Status", odo.getDeviceStatus());
+            if (!offsetsRead && odo.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY) {
+                appliedXOffsetCm = odo.getXOffset(DistanceUnit.CM);
+                appliedYOffsetCm = odo.getYOffset(DistanceUnit.CM);
+                offsetsRead = true;
+            }
+            if (offsetsRead) {
+                telemetry.addData("Pinpoint X offset readback (cm)", appliedXOffsetCm);
+                telemetry.addData("Pinpoint Y offset readback (cm)", appliedYOffsetCm);
+            }
+            telemetry.addData("Pinpoint X encoder (ticks)", odo.getEncoderX());
+            telemetry.addData("Pinpoint Y encoder (ticks)", odo.getEncoderY());
+            telemetry.addData("Aim Status", "Waiting for START");
+            telemetry.update();
+            sleep(50);
+        }
 
         waitForStart();
         runtime.reset();
@@ -206,33 +238,36 @@ public class McanumOpMode extends LinearOpMode {
         double dy = yTarget - y;
         double dist = Math.hypot(dx, dy);
 
+        telemetry.addData("Aim dx (cm)", dx);
+        telemetry.addData("Aim dy (cm)", dy);
+        telemetry.addData("Aim distance (cm)", dist);
+
         if (dist < 10) {
+            telemetry.addData("Aim Status", "Within 10 cm: no new servo command");
             return;
         }
 
         double targetFieldAngle = Math.toDegrees(Math.atan2(dy, dx));
 
-        double sAngle = targetFieldAngle - robotHeading;
+        double sAngle = targetFieldAngle - (robotHeading + AIM_HEADING_OFFSET_DEGREES);
 
         while (sAngle > 180) {sAngle -= 360;}
         while (sAngle < -180) {sAngle += 360;}
 
         double servoAngle = sAngle * (65.f / 68.f);
 
-        double servoPos = 0.5 - servoAngle / 180.0;
+        // Bench test: increasing the servo command turns the turret left (+sAngle).
+        double servoPos = 0.5 + servoAngle / AIM_SERVO_TRAVEL_DEGREES;
+        double servoCommand = limit(servoPos, 0.0, 1.0);
 
-        AimServo.setPosition(limit(servoPos, 0.0, 1.0));
+        AimServo.setPosition(servoCommand);
 
-        telemetry.addData("x: ", x);
-        telemetry.addData("y: ", y);
-        telemetry.addData("robotHeading: ", robotHeading);
-        telemetry.addData("dx: ", dx);
-        telemetry.addData("dy: ", dy);
-        telemetry.addData("dist: ", dist);
-        telemetry.addData("targetField angle: ", targetFieldAngle);
-        telemetry.addData("sAngle: ", sAngle);
-        telemetry.addData("servo angle: ", servoAngle);
-        telemetry.addData("Servo pos: ", servoPos);
+        telemetry.addData("Aim Status", servoPos == servoCommand ? "Tracking" : "Servo command limited");
+        telemetry.addData("Target field angle (deg)", targetFieldAngle);
+        telemetry.addData("sAngle (deg)", sAngle);
+        telemetry.addData("Requested servo angle (deg)", servoAngle);
+        telemetry.addData("Servo position before limit", servoPos);
+        telemetry.addData("Servo command (0-1)", servoCommand);
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
@@ -306,6 +341,12 @@ public class McanumOpMode extends LinearOpMode {
         return rpm * mTicks / 60;
     }
 
+    private void addPoseTelemetry() {
+        telemetry.addData("X Position (cm)", pos.getX(distanceUnit));
+        telemetry.addData("Y Position (cm)", pos.getY(distanceUnit));
+        telemetry.addData("Robot Heading (deg)", pos.getHeading(angleUnit));
+    }
+
     private void updateTelemetry() {
         double newTime = getRuntime();
         double loopTime = newTime - oldTime;
@@ -313,9 +354,7 @@ public class McanumOpMode extends LinearOpMode {
         oldTime = newTime;
 
         telemetry.addLine("Позиция: ");
-        telemetry.addData("X Position", "%.1f mm", pos.getX(distanceUnit));
-        telemetry.addData("Y Position", "%.1f mm", pos.getY(distanceUnit));
-        telemetry.addData("Robot Heading", "%.1f°", pos.getHeading(angleUnit));
+        addPoseTelemetry();
 
         telemetry.addLine("Моторы: ");
         telemetry.addData("LF Power", "%.2f", LF.getPower());
