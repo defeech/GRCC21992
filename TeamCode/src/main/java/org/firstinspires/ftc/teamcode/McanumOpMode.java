@@ -58,6 +58,7 @@ public class McanumOpMode extends LinearOpMode {
     private static final double AIM_SERVO_TRAVEL_DEGREES = 270.0;
     // At Pinpoint heading 0, the robot faces field +Y (90 degrees from +X).
     private static final double AIM_HEADING_OFFSET_DEGREES = 90.0;
+    private static final double TURRET_PIVOT_BEHIND_CENTER_CM = 6.5;
     private Servo AimServo = null;
     float a = 0;
 
@@ -234,15 +235,24 @@ public class McanumOpMode extends LinearOpMode {
         double y = pos.getY(distanceUnit);
         double robotHeading = pos.getHeading(angleUnit);
 
-        double dx = xTarget - x;
-        double dy = yTarget - y;
+        // Старый расчёт от центра шасси:
+        // double dx = xTarget - x;
+        // double dy = yTarget - y;
+
+        // Ось турели находится позади центра шасси.
+        double forwardRad = Math.toRadians(robotHeading + AIM_HEADING_OFFSET_DEGREES);
+        double turretX = x - TURRET_PIVOT_BEHIND_CENTER_CM * Math.cos(forwardRad);
+        double turretY = y - TURRET_PIVOT_BEHIND_CENTER_CM * Math.sin(forwardRad);
+        double dx = xTarget - turretX;
+        double dy = yTarget - turretY;
         double dist = Math.hypot(dx, dy);
 
         telemetry.addData("Aim dx (cm)", dx);
         telemetry.addData("Aim dy (cm)", dy);
         telemetry.addData("Aim distance (cm)", dist);
 
-        if (dist < 10) {
+        // if (dist < 10) { // Раньше dist измерялось от центра шасси.
+        if (Math.hypot(xTarget - x, yTarget - y) < 10 || dist < 10) {
             telemetry.addData("Aim Status", "Within 10 cm: no new servo command");
             return;
         }
