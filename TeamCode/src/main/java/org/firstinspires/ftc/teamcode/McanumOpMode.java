@@ -209,7 +209,6 @@ public class McanumOpMode extends LinearOpMode {
             return;
         }
 
-        // Pinpoint +X is right and +Y is forward at heading zero.
         double cos = Math.cos(heading);
         double sin = Math.sin(heading);
         double robotRight = fieldRight * cos + fieldForward * sin;
