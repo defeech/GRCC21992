@@ -58,7 +58,6 @@ public class McanumOpMode extends LinearOpMode {
     private DcMotorEx Intake = null;
 
     private double aimOffset = 90.0;
-    private static final double TURRET_PIVOT_BEHIND_CENTER_CM = 6.5;
     private Servo AimServo = null;
     float a = 0;
 
@@ -127,6 +126,8 @@ public class McanumOpMode extends LinearOpMode {
         odo.setOffsets(-20.0, -7.0, DistanceUnit.CM);
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         odo.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        odo.resetPosAndIMU();
+        odo.setPosition(startPos);
 
         AimServo.setDirection(Servo.Direction.REVERSE);
 
@@ -147,7 +148,8 @@ public class McanumOpMode extends LinearOpMode {
             odo.update();
             pos = odo.getPosition();
 
-            Moving();
+            // Moving();
+            MovingFieldCentric();
 
             Usable();
 
@@ -187,6 +189,32 @@ public class McanumOpMode extends LinearOpMode {
             double[] correction = Correction(antiAttackTarget);
             MotorsPower(correction[0], correction[1], correction[2]);
         }
+    }
+
+    private void MovingFieldCentric() {
+        double fieldRight = gamepad1.left_stick_x;
+        double fieldForward = -gamepad1.left_stick_y;
+        double turn = gamepad1.left_trigger - gamepad1.right_trigger;
+        double heading = pos.getHeading(AngleUnit.RADIANS);
+
+        if (odo.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY
+                || !Double.isFinite(heading)) {
+            MotorsPower(0, 0, turn);
+            return;
+        }
+
+        if (Math.abs(fieldRight) <= 0.03 && Math.abs(fieldForward) <= 0.03
+                && Math.abs(turn) <= 0.03) {
+            MotorsPower(0, 0, 0);
+            return;
+        }
+
+        // Pinpoint +X is right and +Y is forward at heading zero.
+        double cos = Math.cos(heading);
+        double sin = Math.sin(heading);
+        double robotRight = fieldRight * cos + fieldForward * sin;
+        double robotForward = -fieldRight * sin + fieldForward * cos;
+        MotorsPower(-robotRight, -robotForward, turn);
     }
 
     private double[] Correction(Pose2D antiAttackTarget) {
@@ -235,16 +263,14 @@ public class McanumOpMode extends LinearOpMode {
         // double dx = xTarget - x;
         // double dy = yTarget - y;
 
-        // Ось турели находится позади центра шасси.
         double forwardRad = Math.toRadians(robotHeading + aimOffset);
-        double turretX = x - TURRET_PIVOT_BEHIND_CENTER_CM * Math.cos(forwardRad);
-        double turretY = y - TURRET_PIVOT_BEHIND_CENTER_CM * Math.sin(forwardRad);
+        double turretX = x - 6.5 * Math.cos(forwardRad);//смещение от центра
+        double turretY = y - 6.5 * Math.sin(forwardRad);//
         double dx = xTarget - turretX;
         double dy = yTarget - turretY;
         double dist = Math.hypot(dx, dy);
 
-        // if (dist < 10) { // Раньше dist измерялось от центра шасси.
-        if (Math.hypot(xTarget - x, yTarget - y) < 10 || dist < 10) {
+        if (dist < 10) {
             return;
         }
 
@@ -257,9 +283,12 @@ public class McanumOpMode extends LinearOpMode {
 
         double servoAngle = sAngle * (65.f / 68.f);
 
-        double servoPos = 0.5 + servoAngle / 270;
+        double servoPos = 0.5 + (servoAngle / 270) * 1.1;//коэф ошибки
 
-        AimServo.setPosition(limit(servoPos, 0.0, 1.0));
+        double servoCommand = limit(servoPos, 0.0, 1.0);
+        AimServo.setPosition(servoCommand);
+        telemetry.addData("Aim angle (deg)", sAngle);
+        telemetry.addData("Aim servo command (0-1)", servoCommand);
     }
 
     private void MotorsPower(double drive, double strafe, double turn) {
@@ -291,7 +320,7 @@ public class McanumOpMode extends LinearOpMode {
         if(gamepad1.squareWasPressed()) AimMode = !AimMode;
 
         if(gamepad2.right_bumper) {
-            Shooter.setVelocity(-1700);
+            Shooter.setVelocity(-1800 * (DistanceFromTarget(xTargetCM, yTargetCM) / 177.0));
         }
         else if(gamepad2.left_bumper){
             Shooter.setPower(0);
@@ -313,6 +342,17 @@ public class McanumOpMode extends LinearOpMode {
                 Intake.setPower(0);
             }
         }
+    }
+
+    private double DistanceFromTarget(double xTarget, double yTarget){
+        double x = pos.getX(distanceUnit);
+        double y = pos.getY(distanceUnit);
+
+        double dx = xTarget - x;
+        double dy = yTarget - y;
+        double dist = Math.hypot(dx, dy);
+
+        return dist;
     }
 
     private void addPoseTelemetry() {
