@@ -28,13 +28,9 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
-import com.qualcomm.robotcore.hardware.PIDCoefficients;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -74,9 +70,9 @@ public class McanumOpMode extends LinearOpMode {
     private Pose2D startPos = new Pose2D(distanceUnit, 0, 0, angleUnit, 0);
 
     private boolean isShooting = true;
-    private boolean isTaking = true;
     private boolean isTakingR = true;
     private boolean AimMode = false;
+    private boolean Centric = true;
 
     //max = 2520 ticks/sec
     // max rpm = 5400
@@ -148,8 +144,8 @@ public class McanumOpMode extends LinearOpMode {
             odo.update();
             pos = odo.getPosition();
 
-            // Moving();
-            MovingFieldCentric();
+            if(Centric) Moving();
+            else MovingFieldCentric();
 
             Usable();
 
@@ -192,28 +188,16 @@ public class McanumOpMode extends LinearOpMode {
     }
 
     private void MovingFieldCentric() {
-        double fieldRight = gamepad1.left_stick_x;
-        double fieldForward = -gamepad1.left_stick_y;
+        double strafe = gamepad1.left_stick_x;
+        double drive = -gamepad1.left_stick_y;
         double turn = gamepad1.left_trigger - gamepad1.right_trigger;
         double heading = pos.getHeading(AngleUnit.RADIANS);
 
-        if (odo.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY
-                || !Double.isFinite(heading)) {
-            MotorsPower(0, 0, turn);
-            return;
-        }
-
-        if (Math.abs(fieldRight) <= 0.03 && Math.abs(fieldForward) <= 0.03
-                && Math.abs(turn) <= 0.03) {
-            MotorsPower(0, 0, 0);
-            return;
-        }
-
         double cos = Math.cos(heading);
         double sin = Math.sin(heading);
-        double robotRight = fieldRight * cos + fieldForward * sin;
-        double robotForward = -fieldRight * sin + fieldForward * cos;
-        MotorsPower(-robotRight, -robotForward, turn);
+        double rStrafe = strafe * cos + drive * sin;
+        double rDrive = -strafe * sin + drive * cos;
+        MotorsPower(-rStrafe, -rDrive, turn);
     }
 
     private double[] Correction(Pose2D antiAttackTarget) {
@@ -317,12 +301,15 @@ public class McanumOpMode extends LinearOpMode {
     private void Usable() {
 
         if(gamepad1.squareWasPressed()) AimMode = !AimMode;
+        if(gamepad2.rightBumperWasPressed()) isShooting = false;
+        if(gamepad1.crossWasPressed()) Centric = !Centric;
 
-        if(gamepad2.right_bumper) {
-            Shooter.setVelocity(-1800 * (DistanceFromTarget(xTargetCM, yTargetCM) / 177.0));
+        if(!isShooting) {
+            Shooter.setVelocity(-1800 * (DistanceFromTarget(xTargetCM, yTargetCM) / 44.0));
         }
-        else if(gamepad2.left_bumper){
+        if(gamepad2.leftBumperWasPressed()){
             Shooter.setPower(0);
+            isShooting = true;
         }
 
         if(gamepad2.triangle){
